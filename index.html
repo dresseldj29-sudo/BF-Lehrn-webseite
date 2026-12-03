@@ -96,7 +96,30 @@ function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 function pct(a,b){return b?Math.round(a/b*100):0}
 function localGet(){return JSON.parse(localStorage.getItem('bf_demo')||'{}')}
 function localSave(o){localStorage.setItem('bf_demo',JSON.stringify({...localGet(),...o}))}
-async function loadData(){if(!sb){let d=localGet();profile=d.profile||{display_name:'Gast',daily_goal:30};progressRows=Array.isArray(d.progress)?d.progress:[];return}if(!user||!user.id)throw new Error('Kein angemeldetes Benutzerkonto gefunden.');let p=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();if(p.error)throw new Error('Profil konnte nicht geladen werden: '+p.error.message);profile=p.data||{id:user.id,display_name:(user.email||'Feuerwehr-Azubi').split('@')[0],daily_goal:30};let r=await sb.from('progress').select('*').eq('user_id',user.id);if(r.error)throw new Error('Dein Lernfortschritt konnte nicht geladen werden: '+r.error.message);progressRows=Array.isArray(r.data)?r.data:[];progressRows.sort((a,b)=>String(a.created_at||'').localeCompare(String(b.created_at||'')))}
+async function loadData(){if(!sb){let d=localGet();profile=d.profile||{display_name:'Gast',daily_goal:30};progressRows=Array.isArray(d.progress)?d.progress:[];return}if(!user||!user.id)throw new Error('Kein angemeldetes Benutzerkonto gefunden.');let p=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();if(p.error)throw new Error('Profil konnte nicht geladen werden: '+p.error.message);profile=p.data||{id:user.id,display_name:(user.email||'Feuerwehr-Azubi').split('@')[0],daily_goal:30};let r=await sb.from('progress').select('*').eq('user_id',user.id);if(r.error)throw new Error('Dein Lernfortschritt konnte nicht geladen werden: '+r.error.message);progressRows=Array.isArray(r.data)?r.data:[];
+ // Einmalige Übernahme alter Gast-Ergebnisse aus diesem Browserkonto,
+ // aber nur wenn im angemeldeten Firestore-Konto noch keine Ergebnisse liegen.
+ if(progressRows.length===0){
+   let localProgress=[];
+   try{const localData=JSON.parse(localStorage.getItem('bf_demo')||'{}');localProgress=Array.isArray(localData.progress)?localData.progress:[]}catch(_){}
+   if(localProgress.length){
+     for(let i=0;i<localProgress.length;i++){
+       const oldRow=localProgress[i]||{};
+       const legacyId='legacy_'+user.id+'_'+i;
+       const migrated=await sb.from('progress').upsert({
+         id:legacyId,user_id:user.id,module_id:String(oldRow.module_id||'mix'),
+         correct:Number(oldRow.correct)||0,total:Number(oldRow.total)||0,
+         question_ids:Array.isArray(oldRow.question_ids)?oldRow.question_ids:[],
+         created_at:oldRow.created_at||new Date().toISOString()
+       });
+       if(migrated.error)throw new Error('Alte lokale Ergebnisse konnten nicht übernommen werden: '+migrated.error.message);
+     }
+     const refreshed=await sb.from('progress').select('*').eq('user_id',user.id);
+     if(refreshed.error)throw new Error('Übernommene Ergebnisse konnten nicht erneut geladen werden: '+refreshed.error.message);
+     progressRows=Array.isArray(refreshed.data)?refreshed.data:[];
+   }
+ }
+ progressRows.sort((a,b)=>String(a.created_at||'').localeCompare(String(b.created_at||'')))} 
 async function saveProfile(){let v={display_name:$('#displayName').value.trim()||'Feuerwehr-Azubi',daily_goal:Math.max(5,Math.min(480,Number($('#goal').value)||30))};if(sb){if(!user?.id)return toast('Du bist nicht angemeldet.');let {error}=await sb.from('profiles').upsert({id:user.id,...v});if(error)return toast('Profil konnte nicht gespeichert werden: '+error.message)}else localSave({profile:{...profile,...v}});profile={...profile,...v};toast('Einstellungen erfolgreich gespeichert')}
 async function saveResult(moduleId,correct,total){const row={module_id:moduleId,correct:Number(correct),total:Number(total),question_ids:questions.map(q=>q[5]).filter(Boolean),created_at:new Date().toISOString()};if(!total||correct<0||correct>total)return false;if(sb){if(!user?.id){toast('Ergebnis nicht gespeichert: Du bist nicht angemeldet.');return false}try{const saved=await sb.from('progress').insert({user_id:user.id,...row});if(saved.error){toast('Ergebnis konnte nicht gespeichert werden: '+saved.error.message);return false}progressRows.push({...row,id:saved.data?.id});if(sessionStart){const mins=Math.max(1,Math.round((Date.now()-sessionStart)/60000));const session=await sb.from('study_sessions').insert({user_id:user.id,minutes:mins,created_at:new Date().toISOString()});if(session.error)toast('Ergebnis gespeichert. Lernzeit konnte nicht gespeichert werden: '+session.error.message)}return true}catch(error){toast('Speicherfehler: '+(error.message||String(error)));return false}}progressRows.push(row);localSave({progress:progressRows});if(sessionStart){let d=localGet();localSave({minutes:(d.minutes||0)+Math.max(1,Math.round((Date.now()-sessionStart)/60000))})}return true}
 function totalCorrect(){return progressRows.reduce((a,r)=>a+(r.correct||0),0)}function totalQuestions(){return progressRows.reduce((a,r)=>a+(r.total||0),0)}
