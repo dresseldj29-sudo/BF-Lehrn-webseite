@@ -128,7 +128,7 @@ function authErrorMessage(error){
   'auth/invalid-credential':'E-Mail-Adresse oder Passwort stimmen nicht. Bitte prüfe deine Eingaben.',
   'auth/user-disabled':'Dieses Konto wurde deaktiviert. Bitte wende dich an den Support.',
   'auth/too-many-requests':'Zu viele Versuche. Bitte warte kurz und versuche es später erneut.',
-  'auth/network-request-failed':'Keine Verbindung zu Firebase. Prüfe deine Internetverbindung.',
+  'auth/network-request-failed':'Der Browser erreicht den Firebase-Anmeldedienst nicht. Prüfe, ob identitytoolkit.googleapis.com oder Google-Firebase durch Firewall, VPN, Werbeblocker oder DNS-Filter blockiert wird. Nutze testweise ein privates Browserfenster oder ein anderes Netzwerk.',
   'auth/operation-not-allowed':'Die Anmeldung mit E-Mail und Passwort ist in Firebase noch nicht aktiviert.',
   'auth/unauthorized-domain':'Diese Website ist in Firebase nicht als autorisierte Domain eingetragen.',
   'auth/api-key-not-valid.-please-pass-a-valid-api-key.':'Der Firebase-API-Schlüssel ist ungültig. Bitte prüfe config.js.'
@@ -141,7 +141,7 @@ function authScreen(){
   $('#guest').onclick=async()=>{profile={display_name:$('#guestName').value||'Feuerwehr-Azubi',daily_goal:30};user={email:'Gastmodus'};await loadData();render()};
   return;
  }
- $('#root').innerHTML='<div class="authwrap"><div class="card auth"><div class="brand"><div class="brandmark">✚</div><div>BF EINSTELLUNGSTEST<small>BERUFSFEUERWEHR · TRAINING</small></div></div><h1>Willkommen!</h1><p class="sub">Melde dich an oder erstelle dein persönliches Lernkonto. Dein Lernfortschritt wird deinem Konto zugeordnet.</p><div class="bar"><button class="btn secondary small" id="tabLogin">Anmelden</button><button class="btn ghost small" id="tabSignup">Konto erstellen</button></div><label for="email">E-Mail-Adresse</label><input id="email" class="field" type="email" autocomplete="email" placeholder="name@beispiel.de"><label for="password">Passwort</label><input id="password" class="field" type="password" autocomplete="current-password" placeholder="Mindestens 8 Zeichen"><div id="authMsg" class="muted" role="status" aria-live="polite" style="font-size:12px;margin:5px 0 12px;line-height:1.5"></div><button class="btn" id="authAction" style="width:100%">Anmelden</button><button class="btn ghost" id="resetPassword" style="width:100%;margin-top:10px">Passwort vergessen?</button></div></div>';
+ $('#root').innerHTML='<div class="authwrap"><div class="card auth"><div class="brand"><div class="brandmark">✚</div><div>BF EINSTELLUNGSTEST<small>BERUFSFEUERWEHR · TRAINING</small></div></div><h1>Willkommen!</h1><p class="sub">Melde dich an oder erstelle dein persönliches Lernkonto. Dein Lernfortschritt wird deinem Konto zugeordnet.</p><div class="bar"><button class="btn secondary small" id="tabLogin">Anmelden</button><button class="btn ghost small" id="tabSignup">Konto erstellen</button></div><label for="email">E-Mail-Adresse</label><input id="email" class="field" type="email" autocomplete="email" placeholder="name@beispiel.de"><label for="password">Passwort</label><input id="password" class="field" type="password" autocomplete="current-password" placeholder="Mindestens 8 Zeichen"><div id="authMsg" class="muted" role="status" aria-live="polite" style="font-size:12px;margin:5px 0 12px;line-height:1.5"></div><button class="btn" id="authAction" style="width:100%">Anmelden</button><button class="btn ghost" id="resetPassword" style="width:100%;margin-top:10px">Passwort vergessen?</button><button class="btn ghost" id="testFirebase" style="width:100%;margin-top:10px">Firebase-Verbindung testen</button></div></div>';
  let mode='login',busy=false;
  const setMode=m=>{
   mode=m;
@@ -168,6 +168,19 @@ function authScreen(){
    render();
   }catch(error){$('#authMsg').textContent=authErrorMessage(error);}
   finally{busy=false;const action=$('#authAction');if(action){action.disabled=false;action.textContent=mode==='signup'?'Konto erstellen':'Anmelden';}}
+ };
+ $('#testFirebase').onclick=async()=>{
+  const button=$('#testFirebase'),msg=$('#authMsg');
+  button.disabled=true;button.textContent='Verbindung wird geprüft …';
+  try{
+   const url='https://identitytoolkit.googleapis.com/v1/accounts:signUp?key='+encodeURIComponent(CFG.apiKey);
+   const response=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({returnSecureToken:true})});
+   let body={};try{body=await response.json()}catch(_){}
+   if(response.status===400&&body.error){msg.textContent='Firebase ist erreichbar. Der Test wurde absichtlich ohne E-Mail/Passwort abgewiesen. Wenn die Anmeldung trotzdem fehlschlägt, prüfe Firebase Authentication → E-Mail/Passwort und die API-Schlüssel-Beschränkungen.';}
+   else if(response.ok){msg.textContent='Firebase-Anmeldedienst ist erreichbar. Bitte versuche die Anmeldung erneut.';}
+   else{msg.textContent='Firebase antwortet, aber mit HTTP '+response.status+': '+(body.error?.message||'Unbekannter Fehler')+'. Prüfe API-Schlüssel und Firebase Authentication.';}
+  }catch(error){msg.textContent='Verbindungstest fehlgeschlagen: '+(error.message||String(error))+'. Der Browser oder das Netzwerk blockiert möglicherweise Google Firebase.';}
+  finally{button.disabled=false;button.textContent='Firebase-Verbindung testen';}
  };
  $('#resetPassword').onclick=async()=>{
   const email=$('#email').value.trim().toLowerCase();
