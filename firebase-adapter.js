@@ -41,11 +41,21 @@
           }
           return result(Array.isArray(this.payload) ? saved : saved[0]);
         }
-        let query = col;
-        for (const [field, value] of this.filters) query = query.where(field, "==", value);
-        if (this.sort) query = query.orderBy(this.sort[0], this.sort[1] ? "asc" : "desc");
-        const snap = await query.get();
-        let rows = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        let rows = [];
+        // Profile werden unter der Firebase-UID als Dokument-ID gespeichert.
+        // Ein Collection-Query auf das Feld "id" kann durch Firestore-Regeln
+        // abgelehnt werden, weil Regeln die Dokument-ID absichern.
+        const profileId = this.table === "profiles" && this.filters.find(([field]) => field === "id");
+        if (profileId) {
+          const snap = await col.doc(String(profileId[1])).get();
+          rows = snap.exists ? [{ id: snap.id, ...snap.data() }] : [];
+        } else {
+          let query = col;
+          for (const [field, value] of this.filters) query = query.where(field, "==", value);
+          if (this.sort) query = query.orderBy(this.sort[0], this.sort[1] ? "asc" : "desc");
+          const snap = await query.get();
+          rows = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        }
         if (this.wantSingle) {
           if (!rows.length && allowEmpty) return result(null);
           if (rows.length !== 1) throw new Error(rows.length ? "Es wurden mehrere Datensaetze gefunden." : "Datensatz nicht gefunden.");
