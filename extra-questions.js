@@ -60,5 +60,24 @@
   const opts=[correct,...wrong].map(String);
   q.push(['mathe',prompt,opts,0,explain]);
  }
+
+ // Sporttest: Grundlagenwissen und Trainingsverständnis
+ q.push(
+ ['sport','Welche Fähigkeit wird beim 3.000-Meter-Lauf hauptsächlich geprüft?',['Ausdauer','Maximalkraft','Beweglichkeit','Reaktionszeit'],0,'Der Lauf prüft vor allem die aerobe Ausdauer.'],
+ ['sport','Warum sollte man die Belastung vor einem Sporttest schrittweise steigern?',['Damit man ohne Pause trainiert','Um Überlastung und Verletzungen zu vermeiden','Damit Aufwärmen entfällt','Um ausschließlich Kraft aufzubauen'],1,'Eine schrittweise Steigerung gibt dem Körper Zeit, sich anzupassen.'],
+ ['sport','Was gehört zu einer sinnvollen Vorbereitung auf einen Schwimmtest?',['Nur Sprinttraining','Technik, Ausdauer und regelmäßiges sicheres Schwimmen','Ausschließlich Krafttraining','Training ohne Pausen'],1,'Schwimmtechnik und Ausdauer sollten regelmäßig und sicher trainiert werden.'],
+ ['praxis','Was ist vor der Benutzung eines Handwerkzeugs wichtig?',['Werkzeugzustand und Eignung prüfen','Werkzeug ungeprüft einsetzen','Schutzvorrichtungen entfernen','Werkzeug nur nach Gewicht auswählen'],0,'Werkzeug muss geeignet und unbeschädigt sein.'],
+ ['praxis','Wie sollte eine schwere Last möglichst rückenschonend angehoben werden?',['Mit rundem Rücken und gestreckten Beinen','Last weit vom Körper entfernt halten','Aus den Beinen heben und Last körpernah halten','Ruckartig anheben'],2,'Körpernahe Lastführung und kontrolliertes Heben entlasten den Rücken.'],
+ ['praxis','Was ist bei einer unbekannten Gefahrstoffkennzeichnung richtig?',['Geruchstest durchführen','Stoff nicht berühren und Kennzeichnung/Fachinformationen prüfen','Mit Wasser abspülen','Behälter öffnen'],1,'Unbekannte Stoffe nicht eigenmächtig prüfen oder öffnen.'],
+ ['interview','Warum ist Teamfähigkeit im Feuerwehrdienst wichtig?',['Weil Aufgaben gemeinsam und abgestimmt erledigt werden','Weil Entscheidungen nie erklärt werden müssen','Weil Einzelarbeit immer sicherer ist','Weil Kommunikation unwichtig ist'],0,'Einsatzaufgaben erfordern klare Kommunikation und abgestimmtes Handeln.'],
+ ['interview','Wie reagierst du sinnvoll auf konstruktive Kritik?',['Ich ignoriere sie','Ich werde sofort persönlich','Ich höre zu, frage nach und prüfe, was ich verbessern kann','Ich gebe grundsätzlich anderen die Schuld'],2,'Kritik kann helfen, das eigene Verhalten und die Leistung zu verbessern.'],
+ ['interview','Was bedeutet Belastbarkeit im Feuerwehrberuf?',['Nie müde werden','Auch unter Druck besonnen handeln und Grenzen beachten','Risiken grundsätzlich ignorieren','Immer allein entscheiden'],1,'Belastbarkeit bedeutet kontrolliertes Handeln, Teamkommunikation und Selbstfürsorge.'],
+ ['raum','Ein Würfel wird um 90 Grad nach rechts gedreht. Was verändert sich?',['Die Lage seiner Flächen zueinander im Raum','Die Anzahl seiner Flächen','Die Länge seiner Kanten','Sein Volumen'],0,'Beim Drehen ändert sich die räumliche Orientierung, nicht die Geometrie.'],
+ ['raum','Welche Form hat ein Quadernetz?',['Sechs passende Rechtecke','Zwei Kreise und ein Rechteck','Vier Dreiecke','Ein einzelner Kreis'],0,'Ein Quadernetz besteht aus sechs Rechtecken, die sich zum Quader falten lassen.'],
+ ['raum','Du blickst nach Norden und drehst dich um 180 Grad. In welche Richtung schaust du?',['Osten','Westen','Süden','Norden'],2,'Eine Drehung um 180 Grad führt in die entgegengesetzte Richtung.'],
+ ['konzentration','Welche Zeichenfolge ist exakt gleich? Original: AB7-KL2-MN9',['AB7-KL2-MN9','AB7-KI2-MN9','AB7-KL2-NM9','A87-KL2-MN9'],0,'Vergleiche Zeichen und Reihenfolge sorgfältig.'],
+ ['konzentration','Wie viele Buchstaben „E“ enthält das Wort FEUERWEHR?',['1','2','3','4'],2,'FEUERWEHR enthält drei E.'],
+ ['konzentration','Welche Zahl passt nicht in die Reihe? 4, 8, 12, 17, 20',['8','12','17','20'],2,'Die Reihe steigt jeweils um 4; statt 17 müsste 16 stehen.']
+ );
  window.BF_EXTRA_QUESTIONS=q;
 })();
